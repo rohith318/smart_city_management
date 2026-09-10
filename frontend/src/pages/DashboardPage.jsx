@@ -30,7 +30,7 @@ function DashboardPage({ onNavigate }) {
       />
 
       {/* Main content */}
-      <div className="ml-48 h-screen overflow-hidden">
+      <div className="ml-48 h-screen overflow-y-auto">
 
         {/* Top Header */}
         <header className="sticky top-0 z-40 flex h-[72px] items-center justify-between border-b border-white/10 bg-slate-950/75 px-7 backdrop-blur-xl">
@@ -44,7 +44,6 @@ function DashboardPage({ onNavigate }) {
               Dashboard
             </h1>
           </div>
-
 
           {/* Right Header Actions */}
           <div className="relative flex items-center gap-3">
@@ -65,7 +64,6 @@ function DashboardPage({ onNavigate }) {
               {/* Unread Indicator */}
               <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-cyan-400" />
             </button>
-
 
             {/* Notification Dropdown */}
             {showNotifications && (
@@ -90,7 +88,6 @@ function DashboardPage({ onNavigate }) {
 
                 </div>
 
-
                 {/* Empty Notification */}
                 <div className="px-5 py-8 text-center">
 
@@ -107,7 +104,6 @@ function DashboardPage({ onNavigate }) {
                   </p>
 
                 </div>
-
 
                 {/* View All */}
                 <div className="border-t border-white/10 p-3">
@@ -127,7 +123,6 @@ function DashboardPage({ onNavigate }) {
               </div>
             )}
 
-
             {/* Logout */}
             <button
               onClick={handleLogout}
@@ -139,7 +134,6 @@ function DashboardPage({ onNavigate }) {
           </div>
 
         </header>
-
 
         {/* Content */}
         <main className="px-6 py-7 lg:px-8">
@@ -160,7 +154,6 @@ function DashboardPage({ onNavigate }) {
             </p>
 
           </div>
-
 
           {/* Statistics */}
           <div className="grid grid-cols-4 gap-4">
@@ -199,7 +192,6 @@ function DashboardPage({ onNavigate }) {
 
           </div>
 
-
           {/* Services */}
           <section className="mt-8">
 
@@ -214,7 +206,6 @@ function DashboardPage({ onNavigate }) {
               </p>
 
             </div>
-
 
             <div className="grid grid-cols-3 gap-4">
 
@@ -260,10 +251,17 @@ function DashboardPage({ onNavigate }) {
                 onClick={() => onNavigate("services")}
               />
 
+              {/* Phase 2 Complaint Management */}
+              <ServiceCard
+                icon="📝"
+                title="Complaint Management"
+                description="Raise, track, and manage city complaints."
+                onClick={() => onNavigate("complaint-dashboard")}
+              />
+
             </div>
 
           </section>
-
 
           {/* Bottom Status */}
           <section className="mt-8 pb-8">
@@ -282,7 +280,6 @@ function DashboardPage({ onNavigate }) {
                 <StatusRow label="Active Sensors" value="1,350+" />
 
               </div>
-
 
               <div>
 
@@ -314,7 +311,6 @@ function DashboardPage({ onNavigate }) {
                 />
 
               </div>
-
 
               <div>
 

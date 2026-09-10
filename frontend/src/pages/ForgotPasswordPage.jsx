@@ -1,23 +1,50 @@
 import { useState } from "react";
 import AuthLayout from "../components/AuthLayout";
 import Input from "../components/Input";
+
 import {
   forgotPassword,
   verifyOTP,
   resetPassword,
 } from "../services/api";
 
-function ForgotPasswordPage({ onNavigate }) {
-  const [step, setStep] = useState(1);
 
-  const [email, setEmail] = useState("");
-  const [otp, setOtp] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+function ForgotPasswordPage({ onNavigate }) {
+  const [step, setStep] = useState("email");
+
+  const [formData, setFormData] = useState({
+    email: "",
+    otp: "",
+    new_password: "",
+  });
+
+  const [loading, setLoading] = useState(false);
+
+  const [error, setError] = useState("");
 
   const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+
+
+  /* =========================
+     HANDLE INPUT CHANGE
+  ========================= */
+
+  function handleChange(event) {
+    const { name, value } = event.target;
+
+    setFormData((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+
+    setError("");
+    setMessage("");
+  }
+
+
+  /* =========================
+     SEND OTP
+  ========================= */
 
   async function handleSendOTP(event) {
     event.preventDefault();
@@ -25,7 +52,9 @@ function ForgotPasswordPage({ onNavigate }) {
     setError("");
     setMessage("");
 
-    if (!email.trim()) {
+    const email = formData.email.trim();
+
+    if (!email) {
       setError("Please enter your email address.");
       return;
     }
@@ -33,19 +62,39 @@ function ForgotPasswordPage({ onNavigate }) {
     try {
       setLoading(true);
 
-      const data = await forgotPassword(email);
+      /*
+       * IMPORTANT:
+       * Backend expects an object:
+       *
+       * {
+       *   "email": "example@gmail.com"
+       * }
+       */
+
+      const response = await forgotPassword({
+        email: email,
+      });
 
       setMessage(
-        data.message || "A 6-digit OTP has been sent to your email."
+        response?.message ||
+          "OTP sent successfully."
       );
 
-      setStep(2);
+      setStep("otp");
     } catch (err) {
-      setError(err.message || "Unable to send OTP.");
+      setError(
+        err.message ||
+          "Unable to send OTP."
+      );
     } finally {
       setLoading(false);
     }
   }
+
+
+  /* =========================
+     VERIFY OTP
+  ========================= */
 
   async function handleVerifyOTP(event) {
     event.preventDefault();
@@ -53,27 +102,49 @@ function ForgotPasswordPage({ onNavigate }) {
     setError("");
     setMessage("");
 
+    const email = formData.email.trim();
+    const otp = formData.otp.trim();
+
+    if (!otp) {
+      setError("Please enter the OTP.");
+      return;
+    }
+
     if (!/^\d{6}$/.test(otp)) {
-      setError("Please enter a valid 6-digit OTP.");
+      setError(
+        "OTP must contain exactly 6 digits."
+      );
       return;
     }
 
     try {
       setLoading(true);
 
-      const data = await verifyOTP(email, otp);
+      const response = await verifyOTP({
+        email: email,
+        otp: otp,
+      });
 
       setMessage(
-        data.message || "OTP verified successfully."
+        response?.message ||
+          "OTP verified successfully."
       );
 
-      setStep(3);
+      setStep("password");
     } catch (err) {
-      setError(err.message || "Invalid OTP.");
+      setError(
+        err.message ||
+          "Invalid OTP."
+      );
     } finally {
       setLoading(false);
     }
   }
+
+
+  /* =========================
+     RESET PASSWORD
+  ========================= */
 
   async function handleResetPassword(event) {
     event.preventDefault();
@@ -81,252 +152,309 @@ function ForgotPasswordPage({ onNavigate }) {
     setError("");
     setMessage("");
 
-    if (newPassword.length < 8) {
-      setError("Password must be at least 8 characters.");
+    const email = formData.email.trim();
+
+    const newPassword =
+      formData.new_password;
+
+
+    if (!newPassword) {
+      setError(
+        "Please enter a new password."
+      );
       return;
     }
 
-    if (newPassword !== confirmPassword) {
-      setError("Passwords do not match.");
+
+    if (newPassword.length < 6) {
+      setError(
+        "Password must contain at least 6 characters."
+      );
       return;
     }
+
 
     try {
       setLoading(true);
 
-      const data = await resetPassword(
-        email,
-        otp,
-        newPassword
-      );
+      const response = await resetPassword({
+        email: email,
+        new_password: newPassword,
+      });
 
       setMessage(
-        data.message || "Password reset successfully."
+        response?.message ||
+          "Password reset successful."
       );
 
       setTimeout(() => {
         onNavigate("login");
       }, 1500);
+
     } catch (err) {
-      setError(err.message || "Unable to reset password.");
+      setError(
+        err.message ||
+          "Unable to reset password."
+      );
     } finally {
       setLoading(false);
     }
   }
 
+
+  /* =========================
+     BACK BUTTON
+  ========================= */
+
   function handleBack() {
-    if (step === 1) {
-      onNavigate("home");
-    } else if (step === 2) {
-      setStep(1);
-      setOtp("");
-      setMessage("");
-      setError("");
-    } else {
-      setStep(2);
-      setNewPassword("");
-      setConfirmPassword("");
-      setMessage("");
-      setError("");
+    setError("");
+    setMessage("");
+
+    if (step === "email") {
+      onNavigate("login");
+      return;
+    }
+
+    if (step === "otp") {
+      setStep("email");
+      return;
+    }
+
+    if (step === "password") {
+      setStep("otp");
     }
   }
+
+
+  /* =========================
+     PAGE TITLE
+  ========================= */
+
+  const title =
+    step === "email"
+      ? "Forgot Password?"
+      : step === "otp"
+      ? "Verify OTP"
+      : "Reset Password";
+
+
+  const description =
+    step === "email"
+      ? "Enter your email and we'll send you a 6-digit OTP."
+      : step === "otp"
+      ? "Enter the 6-digit OTP sent to your email."
+      : "Enter your new password.";
+
 
   return (
     <AuthLayout
       title="Secure your account."
-      description="We'll help you get back into your Smart City account."
+      description="Reset your Smart City account password securely."
       icon="🔐"
     >
+
+      {/* =========================
+          BACK
+      ========================= */}
+
       <button
         type="button"
         onClick={handleBack}
-        className="mb-8 text-sm text-slate-500 hover:text-blue-600"
+        className="mb-8 text-sm text-slate-500 transition hover:text-blue-600"
       >
         ← Back
       </button>
 
-      {/* STEP 1 */}
-      {step === 1 && (
-        <>
-          <h1 className="text-3xl font-bold text-slate-900">
-            Forgot Password?
-          </h1>
 
-          <p className="mt-2 text-sm leading-6 text-slate-500">
-            Enter your email and we'll send you a 6-digit OTP.
-          </p>
+      {/* =========================
+          HEADING
+      ========================= */}
 
-          {error && (
-            <div className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-              {error}
-            </div>
-          )}
+      <h1 className="text-3xl font-bold text-slate-900">
+        {title}
+      </h1>
 
-          <form
-            onSubmit={handleSendOTP}
-            className="mt-8 space-y-5"
-          >
-            <Input
-              label="Email"
-              name="email"
-              type="email"
-              placeholder="Enter your email"
-              value={email}
-              onChange={(event) => {
-                setEmail(event.target.value);
-                setError("");
-              }}
-              required
-            />
+      <p className="mt-2 text-sm text-slate-500">
+        {description}
+      </p>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-blue-500 py-3.5 font-semibold text-white shadow-lg shadow-blue-500/20 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loading ? "Sending OTP..." : "Send OTP"}
-            </button>
-          </form>
-        </>
+
+      {/* =========================
+          ERROR
+      ========================= */}
+
+      {error && (
+        <div className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600 break-words">
+          {error}
+        </div>
       )}
 
-      {/* STEP 2 */}
-      {step === 2 && (
-        <>
-          <h1 className="text-3xl font-bold text-slate-900">
-            Verify OTP
-          </h1>
 
-          <p className="mt-2 text-sm leading-6 text-slate-500">
-            Enter the 6-digit OTP sent to:
-          </p>
+      {/* =========================
+          SUCCESS
+      ========================= */}
 
-          <p className="mt-1 text-sm font-semibold text-blue-600">
-            {email}
-          </p>
+      {message && (
+        <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-600">
+          {message}
+        </div>
+      )}
 
-          {message && (
-            <div className="mt-5 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-600">
-              {message}
-            </div>
-          )}
 
-          {error && (
-            <div className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-              {error}
-            </div>
-          )}
+      {/* =========================
+          EMAIL STEP
+      ========================= */}
 
-          <form
-            onSubmit={handleVerifyOTP}
-            className="mt-8 space-y-5"
+      {step === "email" && (
+        <form
+          onSubmit={handleSendOTP}
+          className="mt-8 space-y-5"
+        >
+
+          <Input
+            label="Email"
+            name="email"
+            type="email"
+            placeholder="Enter your email"
+            value={formData.email}
+            onChange={handleChange}
+            required
+          />
+
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-blue-500 py-3.5 font-semibold text-white shadow-lg shadow-blue-500/20 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <Input
-              label="6-Digit OTP"
-              name="otp"
+            {loading
+              ? "Sending OTP..."
+              : "Send OTP"}
+          </button>
+
+        </form>
+      )}
+
+
+      {/* =========================
+          OTP STEP
+      ========================= */}
+
+      {step === "otp" && (
+        <form
+          onSubmit={handleVerifyOTP}
+          className="mt-8 space-y-5"
+        >
+
+          <div>
+            <label className="mb-2 block text-sm font-medium text-slate-700">
+              OTP
+            </label>
+
+            <input
               type="text"
-              inputMode="numeric"
+              name="otp"
+              value={formData.otp}
+              onChange={handleChange}
+              placeholder="Enter 6-digit OTP"
               maxLength={6}
-              placeholder="Enter OTP"
-              value={otp}
-              onChange={(event) => {
-                const value = event.target.value
-                  .replace(/\D/g, "")
-                  .slice(0, 6);
-
-                setOtp(value);
-                setError("");
-              }}
+              inputMode="numeric"
+              autoComplete="one-time-code"
               required
+              className="w-full rounded-xl border border-slate-200 bg-slate-100 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10"
             />
+          </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-blue-500 py-3.5 font-semibold text-white shadow-lg shadow-blue-500/20 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loading ? "Verifying..." : "Verify OTP"}
-            </button>
-          </form>
-        </>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-blue-500 py-3.5 font-semibold text-white shadow-lg shadow-blue-500/20 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {loading
+              ? "Verifying..."
+              : "Verify OTP"}
+          </button>
+
+
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => {
+              setStep("email");
+              setError("");
+              setMessage("");
+            }}
+            className="w-full text-sm font-semibold text-blue-600 hover:text-blue-700 disabled:opacity-50"
+          >
+            Change Email
+          </button>
+
+        </form>
       )}
 
-      {/* STEP 3 */}
-      {step === 3 && (
-        <>
-          <h1 className="text-3xl font-bold text-slate-900">
-            Create New Password
-          </h1>
 
-          <p className="mt-2 text-sm leading-6 text-slate-500">
-            Enter your new password below.
+      {/* =========================
+          PASSWORD STEP
+      ========================= */}
+
+      {step === "password" && (
+        <form
+          onSubmit={handleResetPassword}
+          className="mt-8 space-y-5"
+        >
+
+          <Input
+            label="New Password"
+            name="new_password"
+            type="password"
+            placeholder="Enter new password"
+            value={formData.new_password}
+            onChange={handleChange}
+            required
+          />
+
+
+          <p className="text-xs text-slate-500">
+            Password must contain at least 6 characters.
           </p>
 
-          {error && (
-            <div className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-              {error}
-            </div>
-          )}
 
-          {message && (
-            <div className="mt-5 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-600">
-              {message}
-            </div>
-          )}
-
-          <form
-            onSubmit={handleResetPassword}
-            className="mt-8 space-y-5"
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-blue-500 py-3.5 font-semibold text-white shadow-lg shadow-blue-500/20 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <Input
-              label="New Password"
-              name="newPassword"
-              type="password"
-              placeholder="Enter new password"
-              value={newPassword}
-              onChange={(event) => {
-                setNewPassword(event.target.value);
-                setError("");
-              }}
-              required
-            />
+            {loading
+              ? "Resetting..."
+              : "Reset Password"}
+          </button>
 
-            <Input
-              label="Confirm Password"
-              name="confirmPassword"
-              type="password"
-              placeholder="Confirm new password"
-              value={confirmPassword}
-              onChange={(event) => {
-                setConfirmPassword(event.target.value);
-                setError("");
-              }}
-              required
-            />
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-blue-500 py-3.5 font-semibold text-white shadow-lg shadow-blue-500/20 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loading ? "Updating..." : "Reset Password"}
-            </button>
-          </form>
-        </>
+        </form>
       )}
+
+
+      {/* =========================
+          LOGIN LINK
+      ========================= */}
 
       <p className="mt-6 text-center text-sm text-slate-500">
         Remember your password?{" "}
+
         <button
           type="button"
-          onClick={() => onNavigate("login")}
+          onClick={() =>
+            onNavigate("login")
+          }
           className="font-semibold text-blue-600 hover:text-blue-700"
         >
           Login
         </button>
       </p>
+
     </AuthLayout>
   );
 }
+
 
 export default ForgotPasswordPage;

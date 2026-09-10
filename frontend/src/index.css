@@ -8,3 +8,17 @@ body,
   min-height: 100%;
   overflow-x: hidden;
 }
+
+/* =========================================
+   SIDEBAR SCROLL
+   Hide scrollbar but keep scrolling enabled
+========================================= */
+
+.sidebar-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  display: none;
+}
