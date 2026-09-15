@@ -7,6 +7,7 @@ from models import (
     ComplaintStatusHistory,
     ComplaintAssignment,
     Department,
+    Substation,
 )
 
 
@@ -23,7 +24,11 @@ from routers.water_schedules import router as water_schedules_router
 from routers.water_tanks import router as water_tanks_router
 from routers.water_leak_reports import router as water_leak_reports_router
 from routers.water_consumption import router as water_consumption_router
-
+from routers.substations import router as substations_router
+from routers.transformers import router as transformers_router
+from routers.power_outages import router as power_outages_router
+from routers.electricity_usage import router as electricity_usage_router
+from routers.transformer_maintenance import router as transformer_maintenance_router
 
 Base.metadata.create_all(bind=engine)
 
@@ -57,7 +62,11 @@ app.include_router(water_schedules_router)
 app.include_router(water_tanks_router)
 app.include_router(water_leak_reports_router)
 app.include_router(water_consumption_router)
-
+app.include_router(substations_router)
+app.include_router(transformers_router)
+app.include_router(power_outages_router)
+app.include_router(electricity_usage_router)
+app.include_router(transformer_maintenance_router)
 
 @app.get("/")
 def root():
